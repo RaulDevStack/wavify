@@ -1,0 +1,20 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.iml
+captures/
+*.apk
+*.aab
+
+# Claves de firma y secretos: nunca al repositorio
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+.env
+
+# Sistema
+.DS_Store
+Thumbs.db

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Versión de un solo color (iconos temáticos de Android 13+ y notificación): lo escuchado opaco y el resto translúcido -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Escuchado (azul) -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M26,51a2,2 0,0 1,4 0v6a2,2 0,0 1,-4 0z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M32,44a2,2 0,0 1,4 0v20a2,2 0,0 1,-4 0z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M38,38a2,2 0,0 1,4 0v32a2,2 0,0 1,-4 0z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M44,47a2,2 0,0 1,4 0v14a2,2 0,0 1,-4 0z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M50,34a2,2 0,0 1,4 0v40a2,2 0,0 1,-4 0z" />
+    <!-- Por escuchar (gris) -->
+    <path android:fillColor="#66FFFFFF" android:pathData="M56,42a2,2 0,0 1,4 0v24a2,2 0,0 1,-4 0z" />
+    <path android:fillColor="#66FFFFFF" android:pathData="M62,37a2,2 0,0 1,4 0v34a2,2 0,0 1,-4 0z" />
+    <path android:fillColor="#66FFFFFF" android:pathData="M68,48a2,2 0,0 1,4 0v12a2,2 0,0 1,-4 0z" />
+    <path android:fillColor="#66FFFFFF" android:pathData="M74,43a2,2 0,0 1,4 0v22a2,2 0,0 1,-4 0z" />
+    <path android:fillColor="#66FFFFFF" android:pathData="M80,52a2,2 0,0 1,4 0v4a2,2 0,0 1,-4 0z" />
+</vector>

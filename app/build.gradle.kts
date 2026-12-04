@@ -16,8 +16,8 @@ android {
         applicationId = "app.wavify"
         minSdk = 26
         targetSdk = 36
-        versionCode = 100
-        versionName = "1.0.0"
+        versionCode = 110
+        versionName = "1.1.0"
     }
 
     // Firma de las versiones publicadas: la clave y sus contraseñas viven FUERA del repositorio

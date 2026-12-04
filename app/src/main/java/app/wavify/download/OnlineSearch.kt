@@ -1,5 +1,6 @@
 package app.wavify.download
 
+import app.wavify.tr
 import app.wavify.data.Settings
 import app.wavify.data.Track
 import kotlinx.coroutines.CancellationException
@@ -46,7 +47,7 @@ class OnlineSearch(private val downloader: Downloader, private val settings: Set
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(loading = false, error = e.message ?: "No se pudo buscar", searched = true) }
+                _state.update { it.copy(loading = false, error = e.message ?: tr("No se pudo buscar", "Search failed"), searched = true) }
             }
         }
     }

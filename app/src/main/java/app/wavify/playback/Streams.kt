@@ -1,5 +1,6 @@
 package app.wavify.playback
 
+import app.wavify.tr
 import android.net.Uri
 import android.os.SystemClock
 import android.util.Log
@@ -64,7 +65,7 @@ object Streams {
         ).out
         val o = JSONObject(out)
         val fmt = o.optJSONArray("requested_formats")?.optJSONObject(0) ?: o
-        check(fmt.optString("url").startsWith("http")) { "Sin audio" }
+        check(fmt.optString("url").startsWith("http")) { tr("Sin audio", "No audio") }
         return out
     }
 
@@ -83,7 +84,7 @@ object Streams {
             val o = JSONObject(out)
             // Con un solo formato elegido, yt-dlp pone su dirección arriba del todo
             val fmt = o.optJSONArray("requested_formats")?.optJSONObject(0) ?: o
-            val url = fmt.optString("url").takeIf { it.startsWith("http") } ?: throw IllegalStateException("Sin audio")
+            val url = fmt.optString("url").takeIf { it.startsWith("http") } ?: throw IllegalStateException(tr("Sin audio", "No audio"))
             val headers = fmt.optJSONObject("http_headers") ?: o.optJSONObject("http_headers")
             val map = headers?.keys()?.asSequence()?.associateWith { headers.getString(it) } ?: emptyMap()
             Log.d("Streams", "Resuelto en ${SystemClock.elapsedRealtime() - t0} ms: $pageUrl")

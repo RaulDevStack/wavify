@@ -1,5 +1,6 @@
 package app.wavify.ui
 
+import app.wavify.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -68,7 +69,7 @@ fun TrackActionsSheet(app: WavifyApp, track: Track, inPlaylist: String? = null, 
     var confirming by remember { mutableStateOf(false) }
     if (confirming) ConfirmDeleteDialog(track, onConfirm = { confirming = false; app.library.remove(track.id); onDismiss() }, onDismiss = { confirming = false })
     var naming by remember { mutableStateOf(false) }
-    if (naming) NameDialog("Nueva lista", newName(app), "Crear", onConfirm = { app.library.createPlaylist(it, listOf(track.id)); naming = false; onDismiss() }, onDismiss = { naming = false })
+    if (naming) NameDialog(tr("Nueva lista", "New playlist"), newName(app), tr("Crear", "Create"), onConfirm = { app.library.createPlaylist(it, listOf(track.id)); naming = false; onDismiss() }, onDismiss = { naming = false })
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = C.surface, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
             Row(Modifier.padding(horizontal = 20.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -82,13 +83,13 @@ fun TrackActionsSheet(app: WavifyApp, track: Track, inPlaylist: String? = null, 
             Spacer(Modifier.height(10.dp))
             when (step) {
                 "menu" -> {
-                    ActionRow(Icons.Rounded.SkipNext, "Reproducir a continuación") { app.player.playNext(track); onDismiss() }
-                    ActionRow(Icons.AutoMirrored.Rounded.QueueMusic, "Añadir a la cola") { app.player.addToQueue(track); onDismiss() }
-                    ActionRow(Icons.AutoMirrored.Rounded.PlaylistAdd, "Añadir a una lista…") { step = "lists" }
-                    if (inPlaylist != null) ActionRow(Icons.Rounded.RemoveCircleOutline, "Quitar de esta lista") {
+                    ActionRow(Icons.Rounded.SkipNext, tr("Reproducir a continuación", "Play next")) { app.player.playNext(track); onDismiss() }
+                    ActionRow(Icons.AutoMirrored.Rounded.QueueMusic, tr("Añadir a la cola", "Add to queue")) { app.player.addToQueue(track); onDismiss() }
+                    ActionRow(Icons.AutoMirrored.Rounded.PlaylistAdd, tr("Añadir a una lista…", "Add to playlist…")) { step = "lists" }
+                    if (inPlaylist != null) ActionRow(Icons.Rounded.RemoveCircleOutline, tr("Quitar de esta lista", "Remove from this playlist")) {
                         app.library.removeFromPlaylist(inPlaylist, track.id); onDismiss()
                     }
-                    ActionRow(Icons.Rounded.DeleteOutline, "Eliminar del móvil", danger = true) { confirming = true }
+                    ActionRow(Icons.Rounded.DeleteOutline, tr("Eliminar del móvil", "Delete from phone"), danger = true) { confirming = true }
                 }
                 "lists" -> PlaylistPicker(app, exclude = inPlaylist) { id ->
                     if (id == null) naming = true else {
@@ -104,8 +105,9 @@ fun TrackActionsSheet(app: WavifyApp, track: Track, inPlaylist: String? = null, 
 /** Nombre libre para una lista nueva («Mi lista», «Mi lista 2»…) */
 fun newName(app: WavifyApp): String {
     val names = app.library.playlists.value.mapTo(HashSet()) { it.name }
-    if ("Mi lista" !in names) return "Mi lista"
-    return (2..999).first { "Mi lista $it" !in names }.let { "Mi lista $it" }
+    val base = tr("Mi lista", "My playlist")
+    if (base !in names) return base
+    return (2..999).first { "$base $it" !in names }.let { "$base $it" }
 }
 
 /** Elegir una lista (o crear una nueva: id = null) */
@@ -114,7 +116,7 @@ fun PlaylistPicker(app: WavifyApp, exclude: String? = null, onPick: (String?) ->
     val playlists by app.library.playlists.collectAsStateWithLifecycle()
     val tracks by app.library.tracks.collectAsStateWithLifecycle()
     LazyColumn(Modifier.fillMaxWidth().height(360.dp)) {
-        item { ActionRow(Icons.Rounded.Add, "Nueva lista", accent = true) { onPick(null) } }
+        item { ActionRow(Icons.Rounded.Add, tr("Nueva lista", "New playlist"), accent = true) { onPick(null) } }
         items(playlists.filter { it.id != exclude }, key = { it.id }) { p ->
             Row(
                 Modifier.fillMaxWidth().pressable(pressedScale = 0.97f) { onPick(p.id) }.padding(horizontal = 20.dp, vertical = 8.dp),
@@ -131,7 +133,7 @@ fun PlaylistPicker(app: WavifyApp, exclude: String? = null, onPick: (String?) ->
     }
 }
 
-fun countLabel(n: Int) = if (n == 1) "1 canción" else "$n canciones"
+fun countLabel(n: Int) = if (n == 1) tr("1 canción", "1 song") else tr("$n canciones", "$n songs")
 
 @Composable
 fun ActionRow(icon: ImageVector, label: String, danger: Boolean = false, accent: Boolean = false, onClick: () -> Unit) {
@@ -165,7 +167,7 @@ fun NameDialog(title: String, initial: String, confirm: String, onConfirm: (Stri
             )
         },
         confirmButton = { TextButton(onClick = { onConfirm(text) }, enabled = text.isNotBlank()) { Text(confirm) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancelar", "Cancel")) } },
         containerColor = C.surface,
     )
 }
@@ -185,7 +187,7 @@ fun AddSongsSheet(app: WavifyApp, playlistId: String, onDismiss: () -> Unit) {
     }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = C.surface, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxHeight(0.9f).navigationBarsPadding().padding(horizontal = 16.dp)) {
-            Text("Añadir canciones", color = C.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 4.dp))
+            Text(tr("Añadir canciones", "Add songs"), color = C.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 4.dp))
             SearchField(query, { query = it }, Modifier.padding(top = 12.dp, bottom = 6.dp), background = C.surface2)
             LazyColumn(Modifier.weight(1f)) {
                 items(shown, key = { it.id }) { t ->
@@ -195,11 +197,11 @@ fun AddSongsSheet(app: WavifyApp, playlistId: String, onDismiss: () -> Unit) {
                     }
                 }
                 if (shown.isEmpty()) item {
-                    Text(if (tracks.size == already.size) "Ya están todas tus canciones en esta lista." else "Nada coincide.", color = C.muted, fontSize = 14.sp, modifier = Modifier.padding(16.dp))
+                    Text(if (tracks.size == already.size) tr("Ya están todas tus canciones en esta lista.", "All your songs are already in this playlist.") else tr("Nada coincide.", "Nothing matches."), color = C.muted, fontSize = 14.sp, modifier = Modifier.padding(16.dp))
                 }
             }
             PillButton(
-                if (chosen.isEmpty()) "Elige canciones" else "Añadir ${countLabel(chosen.size)}",
+                if (chosen.isEmpty()) tr("Elige canciones", "Choose songs") else tr("Añadir ${countLabel(chosen.size)}", "Add ${countLabel(chosen.size)}"),
                 Modifier.fillMaxWidth().padding(vertical = 12.dp),
             ) {
                 if (chosen.isNotEmpty()) {
@@ -213,7 +215,7 @@ fun AddSongsSheet(app: WavifyApp, playlistId: String, onDismiss: () -> Unit) {
 
 /** Campo de búsqueda redondeado */
 @Composable
-fun SearchField(query: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, background: androidx.compose.ui.graphics.Color = C.surface, hint: String = "Buscar canción o artista") {
+fun SearchField(query: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, background: androidx.compose.ui.graphics.Color = C.surface, hint: String = tr("Buscar canción o artista", "Search song or artist")) {
     Row(
         modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(background).padding(horizontal = 12.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -245,10 +247,10 @@ fun ConfirmDeleteDialog(track: Track, onConfirm: () -> Unit, onDismiss: () -> Un
     LaunchedEffect(Unit) { kotlinx.coroutines.delay(500); armed = true }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("¿Eliminar «${track.title}»?") },
-        text = { Text("Se borra el archivo de tu móvil y desaparece de todas tus listas. No se puede deshacer.", color = C.muted) },
-        confirmButton = { TextButton(onClick = onConfirm, enabled = armed) { Text("Eliminar", color = if (armed) C.danger else C.faint) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
+        title = { Text(tr("¿Eliminar «${track.title}»?", "Delete “${track.title}”?")) },
+        text = { Text(tr("Se borra el archivo de tu móvil y desaparece de todas tus listas. No se puede deshacer.", "The file is deleted from your phone and removed from all your playlists. This can't be undone."), color = C.muted) },
+        confirmButton = { TextButton(onClick = onConfirm, enabled = armed) { Text(tr("Eliminar", "Delete"), color = if (armed) C.danger else C.faint) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancelar", "Cancel")) } },
         containerColor = C.surface,
     )
 }

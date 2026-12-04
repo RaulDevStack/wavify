@@ -1,8 +1,19 @@
 package app.wavify.data
 
+import app.wavify.tr
 import java.util.Calendar
 
-enum class Period(val label: String) { Week("Semana"), Month("Mes"), Year("Año"), All("Siempre") }
+enum class Period {
+    Week, Month, Year, All;
+
+    val label: String
+        get() = when (this) {
+            Week -> tr("Semana", "Week")
+            Month -> tr("Mes", "Month")
+            Year -> tr("Año", "Year")
+            All -> tr("Siempre", "All time")
+        }
+}
 
 data class TopTrack(val trackId: String, val title: String, val artist: String, val cover: String?, val plays: Int, val ms: Long)
 data class TopArtist(val name: String, val plays: Int, val ms: Long)
@@ -32,6 +43,28 @@ data class StatsSummary(
  */
 object Stats {
     private const val MIN_PLAY_MS = 30_000L
+
+    /**
+     * Una misma canción puede aparecer con dos identidades: escuchada en línea (`stream:<enlace>`)
+     * y después descargada (id propio). Aquí se unen: las escuchas en línea pasan a contar para la
+     * canción de la biblioteca (mismo enlace, o mismo título y artista), con su título y portada.
+     * Así no se «duplica» la canción, pero sí se suman todas sus reproducciones.
+     */
+    fun unify(all: List<Listen>, tracks: List<Track>): List<Listen> {
+        if (tracks.isEmpty()) return all
+        val byId = tracks.associateBy { it.id }
+        val byStream = tracks.filter { it.sourceUrl != null }.associateBy { Track.streamId(it.sourceUrl!!) }
+        val byName = tracks.groupBy { songKey(it.title) }
+        fun find(l: Listen): Track? = byId[l.trackId] ?: byStream[l.trackId] ?: if (!l.trackId.startsWith("stream:")) null else {
+            val a = songKey(l.artist)
+            byName[songKey(l.title)]?.firstOrNull { t -> songKey(t.artist).let { x -> x == a || x.contains(a) || a.contains(x) } }
+        }
+        return all.map { l ->
+            val t = find(l) ?: return@map l
+            if (t.id == l.trackId && t.title == l.title && t.artist == l.artist && t.cover == l.cover) l
+            else l.copy(trackId = t.id, title = t.title, artist = t.artist, cover = t.cover ?: l.cover)
+        }
+    }
 
     fun compute(all: List<Listen>, period: Period, now: Long = System.currentTimeMillis()): StatsSummary {
         val (from, to) = range(period, now)

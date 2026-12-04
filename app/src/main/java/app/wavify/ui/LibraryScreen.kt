@@ -1,5 +1,6 @@
 package app.wavify.ui
 
+import app.wavify.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -65,7 +66,7 @@ fun LibraryScreen(app: WavifyApp, onOpenPlaylist: (String) -> Unit) {
 
     Column(Modifier.fillMaxSize()) {
         Text(
-            "Biblioteca", color = C.text, fontSize = 26.sp, fontWeight = FontWeight.SemiBold,
+            tr("Biblioteca", "Library"), color = C.text, fontSize = 26.sp, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(start = 18.dp, top = 14.dp),
         )
 
@@ -78,7 +79,7 @@ fun LibraryScreen(app: WavifyApp, onOpenPlaylist: (String) -> Unit) {
             val f = (pager.currentPage + pager.currentPageOffsetFraction).coerceIn(0f, 1f)
             Box(Modifier.offset(x = half * f).padding(4.dp).size(half - 8.dp, 32.dp).clip(RoundedCornerShape(50)).background(C.accent))
             Row(Modifier.fillMaxSize()) {
-                listOf("Canciones", "Listas").forEachIndexed { i, label ->
+                listOf(tr("Canciones", "Songs"), tr("Listas", "Playlists")).forEachIndexed { i, label ->
                     val near = 1f - abs(f - i).coerceIn(0f, 1f)
                     Box(
                         Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape(50))
@@ -121,7 +122,7 @@ private fun SongsPage(app: WavifyApp) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(Icons.Rounded.Shuffle, null, tint = C.accent, modifier = Modifier.size(18.dp))
-                Text(" Aleatorio", color = C.accent, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Text(tr(" Aleatorio", " Shuffle"), color = C.accent, fontSize = 13.sp, fontWeight = FontWeight.Medium)
             }
         }
         LazyColumn(Modifier.fillMaxSize()) {
@@ -136,7 +137,7 @@ private fun SongsPage(app: WavifyApp) {
             }
             if (shown.isEmpty()) item {
                 Text(
-                    if (tracks.isEmpty()) "Aún no tienes canciones. Descarga alguna desde la pestaña Descargar." else "Nada coincide con «$query».",
+                    if (tracks.isEmpty()) tr("Aún no tienes canciones. Descarga alguna desde la pestaña Descargar.", "No songs yet. Download some from the Download tab.") else tr("Nada coincide con «$query».", "Nothing matches “$query”."),
                     color = C.muted, fontSize = 14.sp, modifier = Modifier.padding(top = 24.dp),
                 )
             }
@@ -166,8 +167,8 @@ private fun PlaylistsPage(app: WavifyApp, onOpen: (String) -> Unit) {
                     Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp)).background(C.surface),
                     contentAlignment = Alignment.Center,
                 ) { Icon(Icons.Rounded.Add, null, tint = C.accent, modifier = Modifier.size(40.dp)) }
-                Text("Nueva lista", color = C.text, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 8.dp))
-                Text("Vacía o con lo que elijas", color = C.muted, fontSize = 12.sp)
+                Text(tr("Nueva lista", "New playlist"), color = C.text, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 8.dp))
+                Text(tr("Vacía o con lo que elijas", "Empty or with what you choose"), color = C.muted, fontSize = 12.sp)
             }
         }
         items(playlists, key = { it.id }) { p ->
@@ -179,13 +180,13 @@ private fun PlaylistsPage(app: WavifyApp, onOpen: (String) -> Unit) {
         }
         if (playlists.isEmpty()) item(span = { GridItemSpan(2) }) {
             Text(
-                "Crea listas aquí, desde una canción (mantenla pulsada) o descargando una lista entera de YouTube o SoundCloud.",
+                tr("Crea listas aquí, desde una canción (mantenla pulsada) o descargando una lista entera de YouTube o SoundCloud.", "Create playlists here, from a song (long-press it) or by downloading a whole playlist from YouTube or SoundCloud."),
                 color = C.muted, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 4.dp),
             )
         }
     }
 
-    if (creating) NameDialog("Nueva lista", newName(app), "Crear", onConfirm = {
+    if (creating) NameDialog(tr("Nueva lista", "New playlist"), newName(app), tr("Crear", "Create"), onConfirm = {
         val p = app.library.createPlaylist(it)
         creating = false
         onOpen(p.id)

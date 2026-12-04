@@ -1,5 +1,6 @@
 package app.wavify.ui
 
+import app.wavify.tr
 import android.content.ClipboardManager
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
@@ -86,7 +87,7 @@ fun DownloadScreen(app: WavifyApp) {
     }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
-        Text("Descargar", color = C.text, fontSize = 26.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 14.dp))
+        Text(tr("Descargar", "Download"), color = C.text, fontSize = 26.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 14.dp))
 
         Row(
             Modifier.padding(top = 14.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(C.surface).padding(start = 12.dp, end = 6.dp),
@@ -104,7 +105,7 @@ fun DownloadScreen(app: WavifyApp) {
                 keyboardActions = KeyboardActions(onGo = { submit(input) }),
                 modifier = Modifier.weight(1f).padding(vertical = 14.dp),
                 decorationBox = { inner ->
-                    if (input.isEmpty()) Text("Pega un enlace de canción o lista", color = C.faint, fontSize = 15.sp)
+                    if (input.isEmpty()) Text(tr("Pega un enlace de canción o lista", "Paste a song or playlist link"), color = C.faint, fontSize = 15.sp)
                     inner()
                 },
             )
@@ -116,36 +117,36 @@ fun DownloadScreen(app: WavifyApp) {
                 if (empty) {
                     // Pegar y descargar en un solo toque
                     Icon(
-                        Icons.Rounded.ContentPaste, "Pegar", tint = C.accent,
+                        Icons.Rounded.ContentPaste, tr("Pegar", "Paste"), tint = C.accent,
                         modifier = Modifier.clip(RoundedCornerShape(50)).pressable(pressedScale = 0.85f) {
                             val text = context.getSystemService(ClipboardManager::class.java)?.primaryClip
                                 ?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()
-                            if (text.isNullOrBlank()) Toast.makeText(context, "El portapapeles está vacío", Toast.LENGTH_SHORT).show()
+                            if (text.isNullOrBlank()) Toast.makeText(context, tr("El portapapeles está vacío", "The clipboard is empty"), Toast.LENGTH_SHORT).show()
                             else submit(text)
                         }.padding(10.dp).size(20.dp),
                     )
                 } else {
                     Text(
-                        "Descargar", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                        tr("Descargar", "Download"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.clip(RoundedCornerShape(50)).background(C.accent).pressable { submit(input) }.padding(horizontal = 14.dp, vertical = 8.dp),
                     )
                 }
             }
         }
-        Text("YouTube · SoundCloud · Bandcamp · listas enteras también", color = C.faint, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp, start = 4.dp))
+        Text(tr("YouTube · SoundCloud · Bandcamp · listas enteras también", "YouTube · SoundCloud · Bandcamp · whole playlists too"), color = C.faint, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp, start = 4.dp))
 
         if (jobs.isEmpty()) {
             Text(
-                "Consejo: en YouTube o SoundCloud pulsa Compartir y elige esta app. Funciona con canciones y con listas: podrás elegir qué canciones bajar y en qué lista guardarlas.",
+                tr("Consejo: en YouTube o SoundCloud pulsa Compartir y elige esta app. Funciona con canciones y con listas: podrás elegir qué canciones bajar y en qué lista guardarlas.", "Tip: in YouTube or SoundCloud tap Share and choose this app. It works with songs and playlists: you can pick which songs to get and which playlist to save them to."),
                 color = C.muted, fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.padding(top = 28.dp),
             )
             return@Column
         }
 
         Row(Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            SectionTitle("Descargas", Modifier.weight(1f))
+            SectionTitle(tr("Descargas", "Downloads"), Modifier.weight(1f))
             if (jobs.any { it.finished }) {
-                Text("Limpiar", color = C.accent, fontSize = 13.sp, modifier = Modifier.clip(RoundedCornerShape(8.dp)).pressable { app.downloader.clearFinished() }.padding(8.dp))
+                Text(tr("Limpiar", "Clear"), color = C.accent, fontSize = 13.sp, modifier = Modifier.clip(RoundedCornerShape(8.dp)).pressable { app.downloader.clearFinished() }.padding(8.dp))
             }
         }
         LazyColumn(Modifier.fillMaxSize()) {
@@ -187,21 +188,21 @@ private fun BatchRow(jobs: List<DownloadJob>, open: Boolean, modifier: Modifier,
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(jobs.first().batchTitle ?: "Lista", color = C.text, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(jobs.first().batchTitle ?: tr("Lista", "Playlist"), color = C.text, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     buildString {
-                        append("$done de ${jobs.size}")
-                        if (failed > 0) append(" · $failed con error")
-                        if (!active) append(" · terminada")
+                        append(tr("$done de ${jobs.size}", "$done of ${jobs.size}"))
+                        if (failed > 0) append(tr(" · $failed con error", " · $failed failed"))
+                        if (!active) append(tr(" · terminada", " · finished"))
                     },
                     color = if (!active && failed == 0) C.success else C.muted, fontSize = 13.sp,
                 )
             }
             if (active) Icon(
-                Icons.Rounded.Close, "Cancelar la lista", tint = C.faint,
+                Icons.Rounded.Close, tr("Cancelar la lista", "Cancel playlist"), tint = C.faint,
                 modifier = Modifier.clip(RoundedCornerShape(50)).pressable(pressedScale = 0.85f, onClick = onCancel).padding(8.dp),
             )
-            Icon(Icons.Rounded.ExpandMore, if (open) "Plegar" else "Ver canciones", tint = C.muted, modifier = Modifier.padding(8.dp).graphicsLayer { rotationZ = arrow })
+            Icon(Icons.Rounded.ExpandMore, if (open) tr("Plegar", "Collapse") else tr("Ver canciones", "Show songs"), tint = C.muted, modifier = Modifier.padding(8.dp).graphicsLayer { rotationZ = arrow })
         }
         AnimatedVisibility(active, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
             ProgressLine(shown)
@@ -236,11 +237,11 @@ private fun JobRow(job: DownloadJob, modifier: Modifier, onRetry: () -> Unit, on
             when (job.state) {
                 JobState.Done, JobState.Duplicate -> Icon(Icons.Rounded.Check, null, tint = C.success, modifier = Modifier.padding(8.dp))
                 JobState.Failed -> Icon(
-                    Icons.Rounded.Refresh, "Reintentar", tint = C.accent,
+                    Icons.Rounded.Refresh, tr("Reintentar", "Retry"), tint = C.accent,
                     modifier = Modifier.clip(RoundedCornerShape(50)).pressable(pressedScale = 0.85f, onClick = onRetry).padding(8.dp),
                 )
                 else -> Icon(
-                    Icons.Rounded.Close, "Cancelar", tint = C.faint,
+                    Icons.Rounded.Close, tr("Cancelar", "Cancel"), tint = C.faint,
                     modifier = Modifier.clip(RoundedCornerShape(50)).pressable(pressedScale = 0.85f, onClick = onCancel).padding(8.dp),
                 )
             }
@@ -250,11 +251,11 @@ private fun JobRow(job: DownloadJob, modifier: Modifier, onRetry: () -> Unit, on
 }
 
 private fun status(job: DownloadJob): String = job.message ?: when (job.state) {
-    JobState.Queued -> "En cola"
-    JobState.Reading -> "Leyendo el enlace…"
-    JobState.Downloading -> "Descargando · ${(job.progress * 100).toInt()} %"
-    JobState.Processing -> "Preparando portada y onda…"
-    JobState.Done -> "Lista para escuchar"
-    JobState.Duplicate -> "Ya estaba en tu biblioteca"
-    JobState.Failed -> "No se pudo descargar"
+    JobState.Queued -> tr("En cola", "Queued")
+    JobState.Reading -> tr("Leyendo el enlace…", "Reading the link…")
+    JobState.Downloading -> tr("Descargando · ${(job.progress * 100).toInt()} %", "Downloading · ${(job.progress * 100).toInt()} %")
+    JobState.Processing -> tr("Preparando portada y onda…", "Preparing cover and waveform…")
+    JobState.Done -> tr("Lista para escuchar", "Ready to play")
+    JobState.Duplicate -> tr("Ya estaba en tu biblioteca", "Already in your library")
+    JobState.Failed -> tr("No se pudo descargar", "Download failed")
 }

@@ -22,6 +22,14 @@ class BoolPref(private val prefs: SharedPreferences, private val key: String, de
 class Settings(context: Context) {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
+    /** Idioma: Lang.SYSTEM, Lang.EN o Lang.ES */
+    private val _language = MutableStateFlow(prefs.getString("language", "system") ?: "system")
+    val language: StateFlow<String> = _language.asStateFlow()
+    fun setLanguage(v: String) {
+        _language.value = v
+        prefs.edit().putString("language", v).apply()
+    }
+
     /** Descargas: esperar a tener Wi-Fi (no gastar datos) */
     val wifiOnly = BoolPref(prefs, "wifiOnly", false)
     /** Ofrecer descargar el enlace copiado al abrir la app */
@@ -30,6 +38,11 @@ class Settings(context: Context) {
     val skipSilence = BoolPref(prefs, "skipSilence", false)
     /** Animaciones con muelle y deslizamientos (si no, transiciones cortas y sobrias) */
     val fluid = BoolPref(prefs, "fluid", true)
+    /** Carpeta de trabajo (música, portadas, listas, historial). null = aún sin elegir */
+    var storagePath: String?
+        get() = prefs.getString("storagePath", null)
+        set(v) { prefs.edit().putString("storagePath", v).apply() }
+
     /** Vibración suave al pasar de canción deslizando, pulsaciones largas… */
     val haptics = BoolPref(prefs, "haptics", true)
 

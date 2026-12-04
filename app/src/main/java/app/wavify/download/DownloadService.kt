@@ -1,5 +1,6 @@
 package app.wavify.download
 
+import app.wavify.tr
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -61,8 +62,8 @@ class DownloadService : Service() {
 
     private fun build(count: Int, percent: Int, title: String?) = NotificationCompat.Builder(this, CHANNEL)
         .setSmallIcon(R.drawable.ic_launcher_monochrome)
-        .setContentTitle(if (count <= 1) "Descargando" else "Descargando $count canciones")
-        .setContentText(title ?: "Preparando…")
+        .setContentTitle(if (count <= 1) tr("Descargando", "Downloading") else tr("Descargando $count canciones", "Downloading $count songs"))
+        .setContentText(title ?: tr("Preparando…", "Preparing…"))
         .setProgress(100, percent, percent == 0)
         .setOngoing(true)
         .setSilent(true)
@@ -78,7 +79,7 @@ class DownloadService : Service() {
     private fun ensureChannel() {
         val nm = getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(CHANNEL) == null) {
-            nm.createNotificationChannel(NotificationChannel(CHANNEL, "Descargas", NotificationManager.IMPORTANCE_LOW))
+            nm.createNotificationChannel(NotificationChannel(CHANNEL, tr("Descargas", "Downloads"), NotificationManager.IMPORTANCE_LOW))
         }
     }
 

@@ -1,5 +1,6 @@
 package app.wavify.ui
 
+import app.wavify.tr
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -85,9 +86,17 @@ fun PlaylistImportSheet(app: WavifyApp, request: PlaylistRequest, onDone: () -> 
         if (step != ImportStep.Loading) return@LaunchedEffect
         step = try {
             val p = app.downloader.readPlaylist(listUrl)
-            if (p.entries.isEmpty()) ImportStep.Failed("La lista está vacía o es privada.") else ImportStep.Ready(p)
+            if (p.entries.isEmpty()) ImportStep.Failed(tr("La lista está vacía o es privada.", "The playlist is empty or private.")) else ImportStep.Ready(p)
         } catch (e: Exception) {
-            ImportStep.Failed(e.message ?: "No se pudo leer la lista")
+            // Parecía una lista pero es una canción: se descarga como canción sin preguntar
+            if (e is app.wavify.download.NotAPlaylist) {
+                val problem = app.downloader.add(listUrl)
+                Toast.makeText(context, problem ?: tr("Descargando…", "Downloading…"), Toast.LENGTH_SHORT).show()
+                onOpenDownloads()
+                onDone()
+                return@LaunchedEffect
+            }
+            ImportStep.Failed(e.message ?: tr("No se pudo leer la lista", "Couldn't read the playlist"))
         }
     }
 
@@ -100,15 +109,15 @@ fun PlaylistImportSheet(app: WavifyApp, request: PlaylistRequest, onDone: () -> 
         ) { s ->
             when (s) {
                 ImportStep.Choose -> Column(Modifier.navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 16.dp)) {
-                    Text("Este enlace es de una canción dentro de una lista", color = C.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                    Text("¿Qué quieres descargar?", color = C.muted, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
-                    ActionRow(Icons.Rounded.MusicNote, "Solo esta canción") {
+                    Text(tr("Este enlace es de una canción dentro de una lista", "This link is a song inside a playlist"), color = C.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    Text(tr("¿Qué quieres descargar?", "What do you want to download?"), color = C.muted, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
+                    ActionRow(Icons.Rounded.MusicNote, tr("Solo esta canción", "Just this song")) {
                         val problem = app.downloader.add(Links.canonical(request.url))
-                        Toast.makeText(context, problem ?: "Descargando…", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, problem ?: tr("Descargando…", "Downloading…"), Toast.LENGTH_SHORT).show()
                         onOpenDownloads()
                         onDone()
                     }
-                    ActionRow(Icons.AutoMirrored.Rounded.QueueMusic, "Toda la lista", accent = true) { step = ImportStep.Loading }
+                    ActionRow(Icons.AutoMirrored.Rounded.QueueMusic, tr("Toda la lista", "The whole playlist"), accent = true) { step = ImportStep.Loading }
                 }
                 ImportStep.Loading -> Column(
                     Modifier.fillMaxWidth().height(260.dp).navigationBarsPadding(),
@@ -116,14 +125,14 @@ fun PlaylistImportSheet(app: WavifyApp, request: PlaylistRequest, onDone: () -> 
                     verticalArrangement = Arrangement.Center,
                 ) {
                     CircularProgressIndicator(color = C.accent, strokeWidth = 3.dp, modifier = Modifier.size(36.dp))
-                    Text("Leyendo la lista…", color = C.muted, fontSize = 14.sp, modifier = Modifier.padding(top = 16.dp))
+                    Text(tr("Leyendo la lista…", "Reading the playlist…"), color = C.muted, fontSize = 14.sp, modifier = Modifier.padding(top = 16.dp))
                 }
                 is ImportStep.Failed -> Column(Modifier.navigationBarsPadding().padding(20.dp)) {
-                    Text("No se pudo leer la lista", color = C.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    Text(tr("No se pudo leer la lista", "Couldn't read the playlist"), color = C.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                     Text(s.message, color = C.muted, fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp, bottom = 16.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        PillButton("Reintentar") { step = ImportStep.Loading }
-                        PillButton("Cerrar", filled = false, onClick = onDone)
+                        PillButton(tr("Reintentar", "Retry")) { step = ImportStep.Loading }
+                        PillButton(tr("Cerrar", "Close"), filled = false, onClick = onDone)
                     }
                 }
                 is ImportStep.Ready -> ChooseSongs(app, s.playlist, onConfirm = { chosen, target ->
@@ -132,9 +141,9 @@ fun PlaylistImportSheet(app: WavifyApp, request: PlaylistRequest, onDone: () -> 
                     Toast.makeText(
                         context,
                         when {
-                            n > 0 -> "Descargando ${countLabel(n)}"
-                            inList -> "Ya las tenías todas: añadidas a la lista"
-                            else -> "Ya las tenías todas"
+                            n > 0 -> tr("Descargando ${countLabel(n)}", "Downloading ${countLabel(n)}")
+                            inList -> tr("Ya las tenías todas: añadidas a la lista", "You already had them all: added to the playlist")
+                            else -> tr("Ya las tenías todas", "You already had them all")
                         },
                         Toast.LENGTH_SHORT,
                     ).show()
@@ -164,16 +173,16 @@ private fun ChooseSongs(app: WavifyApp, playlist: RemotePlaylist, onConfirm: (Li
                 buildString {
                     append(countLabel(playlist.entries.size))
                     val have = playlist.entries.count { it.owned != null }
-                    if (have > 0) append(" · ya tienes $have")
+                    if (have > 0) append(tr(" · ya tienes $have", " · you have $have"))
                 },
                 color = C.muted, fontSize = 13.sp,
             )
         }
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("${chosen.size} elegidas", color = C.muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
+            Text(tr("${chosen.size} elegidas", "${chosen.size} selected"), color = C.muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
             val all = chosen.size == selectable.size
             Text(
-                if (all) "Quitar todas" else "Elegir todas", color = C.accent, fontSize = 13.sp, fontWeight = FontWeight.Medium,
+                if (all) tr("Quitar todas", "Select none") else tr("Elegir todas", "Select all"), color = C.accent, fontSize = 13.sp, fontWeight = FontWeight.Medium,
                 modifier = Modifier.clip(RoundedCornerShape(50)).pressable {
                     chosen.clear()
                     if (!all) chosen.addAll(selectable)
@@ -198,8 +207,8 @@ private fun ChooseSongs(app: WavifyApp, playlist: RemotePlaylist, onConfirm: (Li
                         Text(e.title, color = if (e.unavailable) C.faint else C.text, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
                             when {
-                                e.unavailable -> "No disponible"
-                                e.owned != null -> "Ya la tienes"
+                                e.unavailable -> tr("No disponible", "Unavailable")
+                                e.owned != null -> tr("Ya la tienes", "You have it")
                                 else -> listOfNotNull(e.uploader, e.durationMs.takeIf { it > 0 }?.let(::formatTime)).joinToString(" · ")
                             },
                             color = if (e.owned != null) C.success else C.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -212,20 +221,20 @@ private fun ChooseSongs(app: WavifyApp, playlist: RemotePlaylist, onConfirm: (Li
 
         // Destino
         Column(Modifier.fillMaxWidth().background(C.surface2).padding(top = 12.dp, bottom = 12.dp)) {
-            Text("GUARDAR EN", color = C.muted, fontSize = 11.sp, letterSpacing = 1.2.sp, modifier = Modifier.padding(horizontal = 20.dp))
+            Text(tr("GUARDAR EN", "SAVE TO"), color = C.muted, fontSize = 11.sp, letterSpacing = 1.2.sp, modifier = Modifier.padding(horizontal = 20.dp))
             Row(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Chip("Lista nueva", target == "new") { target = "new" }
+                Chip(tr("Lista nueva", "New playlist"), target == "new") { target = "new" }
                 playlists.forEach { p -> Chip(p.name, target == p.id) { target = p.id } }
-                Chip("Ninguna lista", target == "none") { target = "none" }
+                Chip(tr("Ninguna lista", "No playlist"), target == "none") { target = "none" }
             }
             AnimatedContent(targetState = target == "new", label = "name") { isNew ->
                 if (isNew) Row(
                     Modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(C.surface).padding(horizontal = 12.dp, vertical = 10.dp),
                 ) {
-                    Text("Nombre: ", color = C.muted, fontSize = 14.sp)
+                    Text(tr("Nombre: ", "Name: "), color = C.muted, fontSize = 14.sp)
                     BasicTextField(
                         value = name, onValueChange = { name = it }, singleLine = true,
                         textStyle = TextStyle(color = C.text, fontSize = 14.sp), cursorBrush = SolidColor(C.accent),
@@ -235,9 +244,9 @@ private fun ChooseSongs(app: WavifyApp, playlist: RemotePlaylist, onConfirm: (Li
             }
             PillButton(
                 when {
-                    chosen.isEmpty() -> "Elige alguna canción"
-                    toDownload == 0 -> "Añadir a la lista"
-                    else -> "Descargar ${countLabel(toDownload)}"
+                    chosen.isEmpty() -> tr("Elige alguna canción", "Pick some songs")
+                    toDownload == 0 -> tr("Añadir a la lista", "Add to playlist")
+                    else -> tr("Descargar ${countLabel(toDownload)}", "Download ${countLabel(toDownload)}")
                 },
                 Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp),
             ) {

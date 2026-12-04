@@ -39,6 +39,7 @@ object Links {
                     else -> LinkKind.Playlist
                 }
             }
+            host in SHORTENERS -> LinkKind.Single
             host.endsWith("soundcloud.com") -> when {
                 "sets" in segs -> LinkKind.Playlist
                 segs.size == 1 -> LinkKind.Playlist
@@ -48,6 +49,38 @@ object Links {
             host.endsWith("bandcamp.com") -> if (segs.firstOrNull() == "album") LinkKind.Playlist else LinkKind.Single
             else -> LinkKind.Single
         }
+    }
+
+    /** Acortadores que usan las apps al compartir: no dicen si es canción o lista hasta abrirlos */
+    private val SHORTENERS = listOf("on.soundcloud.com", "soundcloud.app.goo.gl", "spotify.link", "spotify.app.link")
+
+    fun isShort(url: String): Boolean = host(url) in SHORTENERS
+
+    /**
+     * Sigue las redirecciones de un enlace acortado hasta la dirección real
+     * (on.soundcloud.com/AbC → soundcloud.com/artista/cancion). Bloquea: llamar fuera del hilo principal.
+     */
+    fun resolve(url: String): String {
+        var current = url
+        repeat(6) {
+            val conn = (java.net.URL(current).openConnection() as java.net.HttpURLConnection).apply {
+                instanceFollowRedirects = false
+                requestMethod = "GET"
+                connectTimeout = 8000
+                readTimeout = 8000
+                setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/130 Mobile Safari/537.36")
+            }
+            try {
+                val code = conn.responseCode
+                val next = conn.getHeaderField("Location")
+                if (code !in 300..399 || next.isNullOrBlank()) return current
+                current = java.net.URL(java.net.URL(current), next).toString()
+                if (!isShort(current)) return current
+            } finally {
+                conn.disconnect()
+            }
+        }
+        return current
     }
 
     /** Canción de Spotify (open.spotify.com/track/… o /intl-es/track/…) */

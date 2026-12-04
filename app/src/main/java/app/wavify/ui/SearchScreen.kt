@@ -1,5 +1,6 @@
 package app.wavify.ui
 
+import app.wavify.tr
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.RepeatMode
@@ -101,7 +102,7 @@ fun SearchScreen(app: WavifyApp) {
     }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
-        Text("Buscar", color = C.text, fontSize = 26.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 14.dp))
+        Text(tr("Buscar", "Search"), color = C.text, fontSize = 26.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 14.dp))
 
         Row(
             Modifier.padding(top = 14.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(C.surface).padding(start = 12.dp, end = 4.dp),
@@ -119,19 +120,19 @@ fun SearchScreen(app: WavifyApp) {
                 keyboardActions = KeyboardActions(onSearch = { go(input) }),
                 modifier = Modifier.weight(1f).padding(vertical = 14.dp),
                 decorationBox = { inner ->
-                    if (input.isEmpty()) Text("Canción, artista o lista en YouTube", color = C.faint, fontSize = 15.sp)
+                    if (input.isEmpty()) Text(tr("Canción, artista o lista en YouTube", "Song, artist or playlist on YouTube"), color = C.faint, fontSize = 15.sp)
                     inner()
                 },
             )
             if (input.isNotEmpty()) Icon(
-                Icons.Rounded.Close, "Borrar", tint = C.faint,
+                Icons.Rounded.Close, tr("Borrar", "Clear"), tint = C.faint,
                 modifier = Modifier.clip(CircleShape).pressable(pressedScale = 0.85f) { input = ""; app.search.clear() }.padding(10.dp).size(18.dp),
             )
         }
 
         Row(Modifier.padding(top = 10.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip("Canciones", !s.playlists) { app.search.setPlaylists(false) }
-            FilterChip("Listas", s.playlists) { app.search.setPlaylists(true) }
+            FilterChip(tr("Canciones", "Songs"), !s.playlists) { app.search.setPlaylists(false) }
+            FilterChip(tr("Listas", "Playlists"), s.playlists) { app.search.setPlaylists(true) }
         }
 
         val mode = when {
@@ -149,12 +150,12 @@ fun SearchScreen(app: WavifyApp) {
             when (m) {
                 "loading" -> Placeholder()
                 "error" -> Column(Modifier.fillMaxSize().padding(top = 24.dp)) {
-                    Text("No se pudo buscar", color = C.text, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                    Text(tr("No se pudo buscar", "Search failed"), color = C.text, fontSize = 16.sp, fontWeight = FontWeight.Medium)
                     Text(s.error.orEmpty(), color = C.muted, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
-                    PillButton("Reintentar") { app.search.search(s.query) }
+                    PillButton(tr("Reintentar", "Retry")) { app.search.search(s.query) }
                 }
                 "results" -> if (s.results.isEmpty()) {
-                    Text("Nada para «${s.query}».", color = C.muted, fontSize = 14.sp, modifier = Modifier.padding(top = 24.dp))
+                    Text(tr("Nada para «${s.query}».", "Nothing for “${s.query}”."), color = C.muted, fontSize = 14.sp, modifier = Modifier.padding(top = 24.dp))
                 } else {
                     val byId = remember(tracks) { tracks.associateBy { it.id } }
                     val queue = remember(s.results, byId) {
@@ -178,7 +179,7 @@ fun SearchScreen(app: WavifyApp) {
                                     onPlay = { if (track != null) app.player.play(queue, track) },
                                     onDownload = {
                                         val problem = app.downloader.add(canonical)
-                                        Toast.makeText(context, problem ?: "Descargando «${e.title}»", Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(context, problem ?: tr("Descargando «${e.title}»", "Downloading “${e.title}”"), Toast.LENGTH_SHORT).show()
                                     },
                                 )
                             }
@@ -188,7 +189,7 @@ fun SearchScreen(app: WavifyApp) {
                 }
                 else -> Column(Modifier.fillMaxSize()) {
                     if (recent.isNotEmpty()) {
-                        SectionTitle("Búsquedas recientes")
+                        SectionTitle(tr("Búsquedas recientes", "Recent searches"))
                         recent.forEach { q ->
                             Row(
                                 Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).pressable(pressedScale = 0.97f) { go(q) }.padding(horizontal = 6.dp, vertical = 10.dp),
@@ -198,14 +199,14 @@ fun SearchScreen(app: WavifyApp) {
                                 Spacer(Modifier.width(14.dp))
                                 Text(q, color = C.text, fontSize = 15.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Icon(
-                                    Icons.Rounded.Close, "Quitar", tint = C.faint,
+                                    Icons.Rounded.Close, tr("Quitar", "Remove"), tint = C.faint,
                                     modifier = Modifier.clip(CircleShape).pressable(pressedScale = 0.85f) { app.settings.removeRecent(q) }.padding(6.dp).size(16.dp),
                                 )
                             }
                         }
                     } else {
                         Text(
-                            "Busca cualquier canción y escúchala al momento, sin descargarla. Si te gusta, pulsa la flecha para guardarla en tu móvil.",
+                            tr("Busca cualquier canción y escúchala al momento, sin descargarla. Si te gusta, pulsa la flecha para guardarla en tu móvil.", "Search for any song and play it instantly, without downloading it. If you like it, tap the arrow to save it on your phone."),
                             color = C.muted, fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.padding(top = 22.dp),
                         )
                     }
@@ -248,10 +249,10 @@ private fun SongResult(
         }
         Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
             when {
-                owned -> Icon(Icons.Rounded.CheckCircle, "Ya la tienes", tint = C.success, modifier = Modifier.size(22.dp))
+                owned -> Icon(Icons.Rounded.CheckCircle, tr("Ya la tienes", "You have it"), tint = C.success, modifier = Modifier.size(22.dp))
                 downloading -> CircularProgressIndicator(color = C.accent, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
                 !e.unavailable -> Icon(
-                    Icons.Rounded.Download, "Descargar", tint = C.muted,
+                    Icons.Rounded.Download, tr("Descargar", "Download"), tint = C.muted,
                     modifier = Modifier.clip(CircleShape).pressable(pressedScale = 0.8f, onClick = onDownload).padding(10.dp).size(22.dp),
                 )
             }
@@ -272,9 +273,9 @@ private fun PlaylistResult(e: RemoteEntry, onOpen: () -> Unit) {
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(e.title, color = C.text, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(listOfNotNull("Lista", e.uploader).joinToString(" · "), color = C.muted, fontSize = 13.sp, maxLines = 1)
+            Text(listOfNotNull(tr("Lista", "Playlist"), e.uploader).joinToString(" · "), color = C.muted, fontSize = 13.sp, maxLines = 1)
         }
-        Icon(Icons.Rounded.Download, "Elegir canciones", tint = C.muted, modifier = Modifier.padding(10.dp).size(22.dp))
+        Icon(Icons.Rounded.Download, tr("Elegir canciones", "Choose songs"), tint = C.muted, modifier = Modifier.padding(10.dp).size(22.dp))
     }
 }
 

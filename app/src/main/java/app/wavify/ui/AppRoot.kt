@@ -1,5 +1,6 @@
 package app.wavify.ui
 
+import app.wavify.tr
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -72,12 +73,21 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlin.math.max
 
-enum class Tab(val label: String, val icon: ImageVector) {
-    Home("Inicio", Icons.Rounded.Home),
-    Library("Biblioteca", Icons.Rounded.LibraryMusic),
-    Search("Buscar", Icons.Rounded.Search),
-    Downloads("Descargar", Icons.Rounded.Download),
-    Stats("Resumen", Icons.Rounded.Insights),
+enum class Tab(val icon: ImageVector) {
+    Home(Icons.Rounded.Home),
+    Library(Icons.Rounded.LibraryMusic),
+    Search(Icons.Rounded.Search),
+    Downloads(Icons.Rounded.Download),
+    Stats(Icons.Rounded.Insights);
+
+    val label: String
+        get() = when (this) {
+            Home -> tr("Inicio", "Home")
+            Library -> tr("Biblioteca", "Library")
+            Search -> tr("Buscar", "Search")
+            Downloads -> tr("Descargar", "Download")
+            Stats -> tr("Resumen", "Stats")
+        }
 }
 
 /** Pantallas que se abren encima de las pestañas (entran deslizando desde la derecha) */
@@ -91,7 +101,11 @@ fun AppRoot(app: WavifyApp, tabFlow: MutableStateFlow<Tab>) {
     val fluid by app.settings.fluid.flow.collectAsStateWithLifecycle()
     val haptics by app.settings.haptics.flow.collectAsStateWithLifecycle()
     val tick = rememberTick(haptics)
-    CompositionLocalProvider(LocalFluid provides fluid, LocalTick provides tick) { Root(app, tabFlow) }
+    val setup by app.needsStorageSetup.collectAsStateWithLifecycle()
+    CompositionLocalProvider(LocalFluid provides fluid, LocalTick provides tick) {
+        // Primera vez (o versión anterior): elegir la carpeta de trabajo antes de nada
+        if (setup) StorageSetupScreen(app) else Root(app, tabFlow)
+    }
 }
 
 /**
@@ -274,7 +288,7 @@ private fun MiniPlayer(
             }
             PlayPauseIcon(state.isPlaying, Modifier.clip(RoundedCornerShape(50)).pressable(pressedScale = 0.85f, onClick = app.player::toggle).padding(10.dp), size = 26)
             Icon(
-                Icons.Rounded.SkipNext, "Siguiente", tint = C.muted,
+                Icons.Rounded.SkipNext, tr("Siguiente", "Next"), tint = C.muted,
                 modifier = Modifier.clip(RoundedCornerShape(50)).pressable(pressedScale = 0.85f, onClick = app.player::next).padding(10.dp).size(24.dp),
             )
         }
@@ -316,7 +330,7 @@ fun PlayPauseIcon(playing: Boolean, modifier: Modifier = Modifier, size: Int = 2
         modifier = modifier,
         label = "playpause",
     ) { p ->
-        Icon(if (p) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, "Reproducir o pausar", tint = tint, modifier = Modifier.size(size.dp))
+        Icon(if (p) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, tr("Reproducir o pausar", "Play or pause"), tint = tint, modifier = Modifier.size(size.dp))
     }
 }
 

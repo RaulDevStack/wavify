@@ -1,6 +1,5 @@
 package app.wavify.data
 
-import android.content.Context
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -52,20 +51,32 @@ data class Listen(
  * Historial de escucha para la pestaña Resumen. Se guarda solo en el móvil, una línea JSON por
  * trozo (`files/listens.jsonl`): añadir es barato y nunca hay que reescribir el archivo.
  */
-class ListenLog(context: Context) {
-    private val file = File(context.filesDir, "listens.jsonl")
+class ListenLog(root: File) {
+    private var file = File(root, "listens.jsonl")
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val lock = Mutex()
     private val _items = MutableStateFlow<List<Listen>>(emptyList())
     val items: StateFlow<List<Listen>> = _items.asStateFlow()
 
     init {
+        load()
+    }
+
+    /** Pasa a la nueva carpeta de trabajo y relee el historial */
+    fun open(root: File) {
+        file = File(root, "listens.jsonl")
+        _items.value = emptyList()
+        load()
+    }
+
+    private fun load() {
+        val f = file
         scope.launch {
             val loaded = runCatching {
-                if (!file.exists()) emptyList()
-                else file.readLines().mapNotNull { line -> runCatching { Listen.fromJson(JSONObject(line)) }.getOrNull() }
+                if (!f.exists()) emptyList()
+                else f.readLines().mapNotNull { line -> runCatching { Listen.fromJson(JSONObject(line)) }.getOrNull() }
             }.onFailure { Log.e("ListenLog", "No se pudo leer el historial", it) }.getOrDefault(emptyList())
-            _items.update { loaded + it }
+            if (f == file) _items.update { loaded + it }
         }
     }
 

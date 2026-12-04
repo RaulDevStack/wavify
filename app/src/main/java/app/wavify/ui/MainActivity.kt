@@ -1,5 +1,6 @@
 package app.wavify.ui
 
+import app.wavify.tr
 import android.Manifest
 import android.content.ClipboardManager
 import android.content.Intent
@@ -8,6 +9,10 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.lifecycle.lifecycleScope
+import app.wavify.Lang
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import app.wavify.WavifyApp
@@ -30,6 +35,13 @@ class MainActivity : ComponentActivity() {
         // Android 13+: sin este permiso no se ven la notificación del reproductor ni la de descargas
         if (Build.VERSION.SDK_INT >= 33) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         handle(intent)
+        // Al cambiar el idioma en Ajustes, se vuelve a crear la pantalla con los textos nuevos
+        lifecycleScope.launch {
+            app.settings.language.drop(1).collect {
+                Lang.apply(it)
+                recreate()
+            }
+        }
         setContent {
             MusicTheme { AppRoot(app, tab) }
         }
@@ -50,8 +62,8 @@ class MainActivity : ComponentActivity() {
             val problem = app.submitLink(text.orEmpty())
             tab.value = Tab.Downloads
             // Las listas abren su propia hoja; las canciones avisan con un toast
-            if (problem != null || url == null || Links.kind(url) == LinkKind.Single) {
-                Toast.makeText(this, problem ?: "Descargando…", Toast.LENGTH_SHORT).show()
+            if (problem != null || url == null || (Links.kind(url) == LinkKind.Single && !Links.isShort(url))) {
+                Toast.makeText(this, problem ?: tr("Descargando…", "Downloading…"), Toast.LENGTH_SHORT).show()
             }
             Links.extract(text)?.let(offered::add)
             intent.action = null // que no se repita al girar la pantalla

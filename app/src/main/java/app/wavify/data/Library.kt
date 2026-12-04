@@ -1,6 +1,6 @@
 package app.wavify.data
 
-import android.content.Context
+import app.wavify.tr
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,12 +21,17 @@ import java.util.UUID
  * La biblioteca: canciones (`library.json`) y listas (`playlists.json`).
  * Para unos cientos o miles de canciones es de sobra y evita una base de datos.
  * Se escribe en un temporal y se renombra: si la app muere a mitad, el archivo no se corrompe.
+ *
+ * Todo vive en la carpeta de trabajo ([root], ver [Storage]); con [open] se cambia en marcha.
  */
-class Library(context: Context) {
-    private val file = File(context.filesDir, "library.json")
-    private val playlistsFile = File(context.filesDir, "playlists.json")
-    val musicDir = File(context.filesDir, "music").apply { mkdirs() }
-    val coversDir = File(context.filesDir, "covers").apply { mkdirs() }
+class Library(root: File) {
+    /** Carpeta de trabajo actual */
+    var root: File = root
+        private set
+    private val file get() = File(root, "library.json")
+    private val playlistsFile get() = File(root, "playlists.json")
+    val musicDir: File get() = File(root, "music").apply { mkdirs() }
+    val coversDir: File get() = File(root, "covers").apply { mkdirs() }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val writeLock = Mutex()
@@ -36,6 +41,16 @@ class Library(context: Context) {
     val playlists: StateFlow<List<Playlist>> = _playlists.asStateFlow()
 
     init {
+        load()
+    }
+
+    /** Pasa a trabajar en otra carpeta (ya preparada y con los datos migrados) y la vuelve a leer */
+    fun open(newRoot: File) {
+        root = newRoot
+        load()
+    }
+
+    private fun load() {
         val loaded = readArray(file) { Track.fromJson(it) }
         // Las rutas se guardan absolutas: si la carpeta de la app cambió (otro nombre de paquete,
         // restaurar una copia…), se buscan los archivos por su nombre en las carpetas actuales
@@ -107,7 +122,7 @@ class Library(context: Context) {
     fun playlist(id: String): Playlist? = _playlists.value.firstOrNull { it.id == id }
 
     fun createPlaylist(name: String, trackIds: List<String> = emptyList(), sourceUrl: String? = null): Playlist {
-        val p = Playlist(UUID.randomUUID().toString(), name.trim().ifBlank { "Nueva lista" }, trackIds.distinct(), sourceUrl = sourceUrl)
+        val p = Playlist(UUID.randomUUID().toString(), name.trim().ifBlank { tr("Nueva lista", "New playlist") }, trackIds.distinct(), sourceUrl = sourceUrl)
         _playlists.update { listOf(p) + it }
         savePlaylists()
         return p

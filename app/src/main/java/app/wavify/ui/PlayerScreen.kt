@@ -1,5 +1,6 @@
 package app.wavify.ui
 
+import app.wavify.tr
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
@@ -109,10 +110,10 @@ fun PlayerScreen(
         ) {
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    Icons.Rounded.KeyboardArrowDown, "Cerrar", tint = C.text,
+                    Icons.Rounded.KeyboardArrowDown, tr("Cerrar", "Close"), tint = C.text,
                     modifier = Modifier.clip(CircleShape).pressable(pressedScale = 0.85f, onClick = onClose).padding(10.dp).size(28.dp),
                 )
-                Text(if (track.isStream) "En línea" else "Sonando", color = if (track.isStream) C.accentText else C.muted, fontSize = 13.sp, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
+                Text(if (track.isStream) tr("En línea", "Online") else tr("Sonando", "Now playing"), color = if (track.isStream) C.accentText else C.muted, fontSize = 13.sp, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
                 if (track.isStream) StreamDownloadButton(app, track) else Spacer(Modifier.size(48.dp))
             }
 
@@ -166,10 +167,10 @@ fun PlayerScreen(
         Spacer(Modifier.height(18.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             RoundIcon(onClick = app.player::toggleShuffle) {
-                Icon(Icons.Rounded.Shuffle, "Aleatorio", tint = if (state.shuffle) C.accent else C.muted)
+                Icon(Icons.Rounded.Shuffle, tr("Aleatorio", "Shuffle"), tint = if (state.shuffle) C.accent else C.muted)
             }
             RoundIcon(onClick = app.player::previous, size = 56) {
-                Icon(Icons.Rounded.SkipPrevious, "Anterior", tint = C.text, modifier = Modifier.size(34.dp))
+                Icon(Icons.Rounded.SkipPrevious, tr("Anterior", "Previous"), tint = C.text, modifier = Modifier.size(34.dp))
             }
             Box(
                 Modifier.size(70.dp).clip(CircleShape).background(C.accent).pressable(pressedScale = 0.88f, onClick = app.player::toggle),
@@ -182,12 +183,12 @@ fun PlayerScreen(
                 }
             }
             RoundIcon(onClick = app.player::next, size = 56) {
-                Icon(Icons.Rounded.SkipNext, "Siguiente", tint = C.text, modifier = Modifier.size(34.dp))
+                Icon(Icons.Rounded.SkipNext, tr("Siguiente", "Next"), tint = C.text, modifier = Modifier.size(34.dp))
             }
             RoundIcon(onClick = app.player::cycleRepeat) {
                 Icon(
                     if (state.repeat == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
-                    "Repetir",
+                    tr("Repetir", "Repeat"),
                     tint = if (state.repeat != Player.REPEAT_MODE_OFF) C.accent else C.muted,
                 )
             }
@@ -204,7 +205,7 @@ fun PlayerScreen(
             modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp),
         ) { next ->
             Text(
-                next?.let { "A continuación: $it" } ?: "Es la última de la lista",
+                next?.let { tr("A continuación: $it", "Up next: $it") } ?: tr("Es la última de la lista", "This is the last one"),
                 color = C.faint,
                 fontSize = 13.sp,
                 maxLines = 1,
@@ -235,12 +236,12 @@ private fun StreamDownloadButton(app: WavifyApp, track: Track) {
     val downloading = jobs.any { !it.finished && Links.canonical(it.url) == url }
     Box(Modifier.size(48.dp).clip(CircleShape).pressable(enabled = !owned && !downloading, pressedScale = 0.85f) {
         val problem = app.downloader.add(url)
-        android.widget.Toast.makeText(context, problem ?: "Descargando «${track.title}»", android.widget.Toast.LENGTH_SHORT).show()
+        android.widget.Toast.makeText(context, problem ?: tr("Descargando «${track.title}»", "Downloading “${track.title}”"), android.widget.Toast.LENGTH_SHORT).show()
     }, contentAlignment = Alignment.Center) {
         when {
-            owned -> Icon(androidx.compose.material.icons.Icons.Rounded.CheckCircle, "Ya la tienes", tint = C.success)
+            owned -> Icon(androidx.compose.material.icons.Icons.Rounded.CheckCircle, tr("Ya la tienes", "You have it"), tint = C.success)
             downloading -> androidx.compose.material3.CircularProgressIndicator(color = C.accent, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
-            else -> Icon(androidx.compose.material.icons.Icons.Rounded.Download, "Descargar", tint = C.text)
+            else -> Icon(androidx.compose.material.icons.Icons.Rounded.Download, tr("Descargar", "Download"), tint = C.text)
         }
     }
 }

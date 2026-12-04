@@ -1,5 +1,6 @@
 package app.wavify.ui
 
+import app.wavify.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -72,7 +73,7 @@ fun PlaylistScreen(app: WavifyApp, id: String, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(
-                Icons.AutoMirrored.Rounded.ArrowBack, "Atrás", tint = C.text,
+                Icons.AutoMirrored.Rounded.ArrowBack, tr("Atrás", "Back"), tint = C.text,
                 modifier = Modifier.clip(CircleShape).pressable(pressedScale = 0.85f, onClick = onBack).padding(12.dp),
             )
             Text(
@@ -81,14 +82,14 @@ fun PlaylistScreen(app: WavifyApp, id: String, onBack: () -> Unit) {
             )
             Box {
                 Icon(
-                    Icons.Rounded.MoreVert, "Más", tint = C.text,
+                    Icons.Rounded.MoreVert, tr("Más", "More"), tint = C.text,
                     modifier = Modifier.clip(CircleShape).pressable(pressedScale = 0.85f) { menu = true }.padding(12.dp),
                 )
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = C.surface2) {
-                    DropdownMenuItem(text = { Text("Añadir canciones") }, leadingIcon = { Icon(Icons.Rounded.Add, null) }, onClick = { menu = false; adding = true })
-                    DropdownMenuItem(text = { Text("Cambiar nombre") }, leadingIcon = { Icon(Icons.Rounded.Edit, null) }, onClick = { menu = false; renaming = true })
+                    DropdownMenuItem(text = { Text(tr("Añadir canciones", "Add songs")) }, leadingIcon = { Icon(Icons.Rounded.Add, null) }, onClick = { menu = false; adding = true })
+                    DropdownMenuItem(text = { Text(tr("Cambiar nombre", "Rename")) }, leadingIcon = { Icon(Icons.Rounded.Edit, null) }, onClick = { menu = false; renaming = true })
                     DropdownMenuItem(
-                        text = { Text("Eliminar lista", color = C.danger) },
+                        text = { Text(tr("Eliminar lista", "Delete playlist"), color = C.danger) },
                         leadingIcon = { Icon(Icons.Rounded.DeleteOutline, null, tint = C.danger) },
                         onClick = { menu = false; deleting = true },
                     )
@@ -113,15 +114,15 @@ fun PlaylistScreen(app: WavifyApp, id: String, onBack: () -> Unit) {
                         overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 16.dp),
                     )
                     Text(
-                        if (songs.isEmpty()) "Vacía" else "${countLabel(songs.size)} · ${formatTotal(songs.sumOf { it.durationMs })}",
+                        if (songs.isEmpty()) tr("Vacía", "Empty") else "${countLabel(songs.size)} · ${formatTotal(songs.sumOf { it.durationMs })}",
                         color = C.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp),
                     )
                     Row(Modifier.padding(top = 16.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         if (songs.isNotEmpty()) {
-                            PillButton("Reproducir", icon = Icons.Rounded.PlayArrow) { app.player.play(songs, songs.first(), shuffle = false) }
-                            PillButton("Aleatorio", filled = false, icon = Icons.Rounded.Shuffle) { app.player.playShuffled(songs) }
+                            PillButton(tr("Reproducir", "Play"), icon = Icons.Rounded.PlayArrow) { app.player.play(songs, songs.first(), shuffle = false) }
+                            PillButton(tr("Aleatorio", "Shuffle"), filled = false, icon = Icons.Rounded.Shuffle) { app.player.playShuffled(songs) }
                         } else {
-                            PillButton("Añadir canciones", icon = Icons.Rounded.Add) { adding = true }
+                            PillButton(tr("Añadir canciones", "Add songs"), icon = Icons.Rounded.Add) { adding = true }
                         }
                     }
                 }
@@ -141,13 +142,13 @@ fun PlaylistScreen(app: WavifyApp, id: String, onBack: () -> Unit) {
 
     actionsFor?.let { t -> TrackActionsSheet(app, t, inPlaylist = id, onDismiss = { actionsFor = null }) }
     if (adding) AddSongsSheet(app, id, onDismiss = { adding = false })
-    if (renaming) NameDialog("Cambiar nombre", playlist.name, "Guardar", onConfirm = { app.library.renamePlaylist(id, it); renaming = false }, onDismiss = { renaming = false })
+    if (renaming) NameDialog(tr("Cambiar nombre", "Rename"), playlist.name, tr("Guardar", "Save"), onConfirm = { app.library.renamePlaylist(id, it); renaming = false }, onDismiss = { renaming = false })
     if (deleting) AlertDialog(
         onDismissRequest = { deleting = false },
-        title = { Text("¿Eliminar «${playlist.name}»?") },
-        text = { Text("Se borra la lista, no las canciones: siguen en tu biblioteca.", color = C.muted) },
-        confirmButton = { TextButton(onClick = { deleting = false; app.library.deletePlaylist(id) }) { Text("Eliminar", color = C.danger) } },
-        dismissButton = { TextButton(onClick = { deleting = false }) { Text("Cancelar") } },
+        title = { Text(tr("¿Eliminar «${playlist.name}»?", "Delete “${playlist.name}”?")) },
+        text = { Text(tr("Se borra la lista, no las canciones: siguen en tu biblioteca.", "Only the playlist is deleted, not the songs: they stay in your library."), color = C.muted) },
+        confirmButton = { TextButton(onClick = { deleting = false; app.library.deletePlaylist(id) }) { Text(tr("Eliminar", "Delete"), color = C.danger) } },
+        dismissButton = { TextButton(onClick = { deleting = false }) { Text(tr("Cancelar", "Cancel")) } },
         containerColor = C.surface,
     )
 }

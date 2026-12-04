@@ -1,5 +1,6 @@
 package app.wavify.ui
 
+import app.wavify.tr
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -66,11 +67,13 @@ fun StatsScreen(app: WavifyApp) {
     val listens by app.listens.items.collectAsStateWithLifecycle()
     val tracks by app.library.tracks.collectAsStateWithLifecycle()
     var period by rememberSaveable { mutableStateOf(Period.Week) }
-    val stats = remember(listens, period) { Stats.compute(listens, period) }
+    // Las escuchas en línea de una canción que luego descargaste cuentan para esa misma canción
+    val unified = remember(listens, tracks) { Stats.unify(listens, tracks) }
+    val stats = remember(unified, period) { Stats.compute(unified, period) }
     val fluid = LocalFluid.current
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
-        Text("Resumen", color = C.text, fontSize = 26.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 14.dp))
+        Text(tr("Resumen", "Stats"), color = C.text, fontSize = 26.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 14.dp))
         Row(Modifier.padding(top = 12.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Period.entries.forEach { p -> PeriodChip(p.label, p == period) { period = p } }
         }
@@ -86,15 +89,15 @@ fun StatsScreen(app: WavifyApp) {
                 ChartCard(s)
                 s.topTracks.firstOrNull()?.let { SongOfPeriod(it, s.period, tracks.firstOrNull { t -> t.id == it.trackId }) { tr -> app.player.play(listOf(tr), tr) } }
                 if (s.topTracks.size > 1) {
-                    SectionTitle("Más escuchadas")
+                    SectionTitle(tr("Más escuchadas", "Most played"))
                     s.topTracks.drop(1).take(9).forEachIndexed { i, t -> RankRow(i + 2, t) }
                 }
                 if (s.topArtists.isNotEmpty()) {
-                    SectionTitle("Tus artistas")
+                    SectionTitle(tr("Tus artistas", "Your artists"))
                     val max = s.topArtists.maxOf { it.ms }.coerceAtLeast(1)
                     s.topArtists.forEachIndexed { i, a -> ArtistBar(i + 1, a.name, a.ms, a.ms.toFloat() / max) }
                 }
-                SectionTitle("Datos curiosos")
+                SectionTitle(tr("Datos curiosos", "Fun facts"))
                 Tiles(s)
                 Spacer(Modifier.height(20.dp))
             }
@@ -103,16 +106,16 @@ fun StatsScreen(app: WavifyApp) {
 }
 
 private fun periodWord(p: Period) = when (p) {
-    Period.Week -> "esta semana"
-    Period.Month -> "este mes"
-    Period.Year -> "este año"
-    Period.All -> "en total"
+    Period.Week -> tr("esta semana", "this week")
+    Period.Month -> tr("este mes", "this month")
+    Period.Year -> tr("este año", "this year")
+    Period.All -> tr("en total", "in total")
 }
 
 private fun previousWord(p: Period) = when (p) {
-    Period.Week -> "la semana pasada"
-    Period.Month -> "el mes pasado"
-    Period.Year -> "el año pasado"
+    Period.Week -> tr("la semana pasada", "last week")
+    Period.Month -> tr("el mes pasado", "last month")
+    Period.Year -> tr("el año pasado", "last year")
     Period.All -> ""
 }
 
@@ -137,19 +140,19 @@ private fun Hero(s: StatsSummary) {
             .background(Brush.linearGradient(listOf(C.accent, Color(0xFF1B2A8C), Color(0xFF0E1440))))
             .padding(20.dp),
     ) {
-        Text("Has escuchado ${periodWord(s.period)}", color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp)
+        Text(tr("Has escuchado ${periodWord(s.period)}", "You've listened ${periodWord(s.period)}"), color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp)
         Text(
             formatListen((s.totalMs * anim.value).toLong()),
             color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1).sp,
             modifier = Modifier.padding(top = 2.dp),
         )
-        Text("${s.plays} ${if (s.plays == 1) "reproducción" else "reproducciones"} · ${s.distinctSongs} ${if (s.distinctSongs == 1) "canción" else "canciones"}", color = Color.White.copy(alpha = 0.8f), fontSize = 13.sp)
+        Text("${s.plays} ${if (s.plays == 1) tr("reproducción", "play") else tr("reproducciones", "plays")} · ${s.distinctSongs} ${if (s.distinctSongs == 1) tr("canción", "song") else tr("canciones", "songs")}", color = Color.White.copy(alpha = 0.8f), fontSize = 13.sp)
         s.previousMs?.let { prev ->
             val text = when {
-                prev == 0L -> "Nada ${previousWord(s.period)} a estas alturas"
+                prev == 0L -> tr("Nada ${previousWord(s.period)} a estas alturas", "Nothing ${previousWord(s.period)} by this point")
                 else -> {
                     val pct = ((s.totalMs - prev) * 100.0 / prev).roundToInt()
-                    if (pct >= 0) "▲ $pct % más que ${previousWord(s.period)}" else "▼ ${-pct} % menos que ${previousWord(s.period)}"
+                    if (pct >= 0) tr("▲ $pct % más que ${previousWord(s.period)}", "▲ $pct % more than ${previousWord(s.period)}") else tr("▼ ${-pct} % menos que ${previousWord(s.period)}", "▼ ${-pct} % less than ${previousWord(s.period)}")
                 }
             }
             Text(
@@ -170,10 +173,10 @@ private fun ChartCard(s: StatsSummary) {
         val best = s.buckets.withIndex().maxBy { it.value.ms }
         Text(
             when (s.period) {
-                Period.Week -> "Por día"
-                Period.Month -> "Por día del mes"
-                Period.Year -> "Por mes"
-                Period.All -> "Últimos 12 meses"
+                Period.Week -> tr("Por día", "By day")
+                Period.Month -> tr("Por día del mes", "By day of the month")
+                Period.Year -> tr("Por mes", "By month")
+                Period.All -> tr("Últimos 12 meses", "Last 12 months")
             },
             color = C.muted, fontSize = 13.sp,
         )
@@ -197,7 +200,7 @@ private fun ChartCard(s: StatsSummary) {
             }
         }
         if (best.value.ms > 0) Text(
-            "Tu mejor ${if (s.period == Period.Week || s.period == Period.Month) "día" else "mes"}: ${formatListen(best.value.ms)}",
+            tr("Tu mejor ${if (s.period == Period.Week || s.period == Period.Month) "día" else "mes"}: ${formatListen(best.value.ms)}", "Your best ${if (s.period == Period.Week || s.period == Period.Month) "day" else "month"}: ${formatListen(best.value.ms)}"),
             color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp),
         )
     }
@@ -207,10 +210,10 @@ private fun ChartCard(s: StatsSummary) {
 private fun SongOfPeriod(t: TopTrack, period: Period, local: app.wavify.data.Track?, onPlay: (app.wavify.data.Track) -> Unit) {
     SectionTitle(
         when (period) {
-            Period.Week -> "Tu canción de la semana"
-            Period.Month -> "Tu canción del mes"
-            Period.Year -> "Tu canción del año"
-            Period.All -> "Tu canción favorita"
+            Period.Week -> tr("Tu canción de la semana", "Your song of the week")
+            Period.Month -> tr("Tu canción del mes", "Your song of the month")
+            Period.Year -> tr("Tu canción del año", "Your song of the year")
+            Period.All -> tr("Tu canción favorita", "Your favourite song")
         },
     )
     Row(
@@ -225,7 +228,7 @@ private fun SongOfPeriod(t: TopTrack, period: Period, local: app.wavify.data.Tra
             Text(t.title, color = C.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(t.artist, color = C.muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                "${t.plays} ${if (t.plays == 1) "vez" else "veces"} · ${formatListen(t.ms)}",
+                "${t.plays} ${if (t.plays == 1) tr("vez", "play") else tr("veces", "plays")} · ${formatListen(t.ms)}",
                 color = C.accentText, fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 8.dp),
             )
         }
@@ -264,18 +267,18 @@ private fun ArtistBar(rank: Int, name: String, ms: Long, fraction: Float) {
 @Composable
 private fun Tiles(s: StatsSummary) {
     val hour = s.favoriteHour?.let { h ->
-        val moment = when (h) { in 6..11 -> "por la mañana"; in 12..15 -> "a mediodía"; in 16..20 -> "por la tarde"; else -> "por la noche" }
+        val moment = when (h) { in 6..11 -> tr("por la mañana", "in the morning"); in 12..15 -> tr("a mediodía", "at midday"); in 16..20 -> tr("por la tarde", "in the afternoon"); else -> tr("por la noche", "at night") }
         "%02d–%02d h".format(h, (h + 1) % 24) to moment
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Tile("${s.streakDays} ${if (s.streakDays == 1) "día" else "días"}", "de racha escuchando", Modifier.weight(1f))
-            Tile("${s.discovered}", if (s.discovered == 1) "canción nueva para ti" else "canciones nuevas para ti", Modifier.weight(1f))
+            Tile("${s.streakDays} ${if (s.streakDays == 1) tr("día", "day") else tr("días", "days")}", tr("de racha escuchando", "listening streak"), Modifier.weight(1f))
+            Tile("${s.discovered}", if (s.discovered == 1) tr("canción nueva para ti", "new song for you") else tr("canciones nuevas para ti", "new songs for you"), Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Tile(hour?.first ?: "—", hour?.let { "tu hora favorita, ${it.second}" } ?: "tu hora favorita", Modifier.weight(1f))
+            Tile(hour?.first ?: "—", hour?.let { tr("tu hora favorita, ${it.second}", "your favourite time, ${it.second}") } ?: tr("tu hora favorita", "your favourite time"), Modifier.weight(1f))
             val avg = if (s.plays > 0) s.totalMs / s.plays else 0
-            Tile(formatListen(avg), "de media por canción", Modifier.weight(1f))
+            Tile(formatListen(avg), tr("de media por canción", "average per song"), Modifier.weight(1f))
         }
     }
 }
@@ -302,9 +305,9 @@ private fun EmptyStats(period: Period) {
         Box(Modifier.size(72.dp).clip(RoundedCornerShape(20.dp)).background(C.accentSoft), contentAlignment = Alignment.Center) {
             Icon(Icons.Rounded.Insights, null, tint = C.accentText, modifier = Modifier.size(36.dp))
         }
-        Text("Aún no hay nada ${periodWord(period)}", color = C.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 16.dp))
+        Text(tr("Aún no hay nada ${periodWord(period)}", "Nothing yet ${periodWord(period)}"), color = C.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 16.dp))
         Text(
-            "Pon música y aquí verás cuánto escuchas, tus canciones y artistas favoritos y más. Todo se calcula en tu móvil.",
+            tr("Pon música y aquí verás cuánto escuchas, tus canciones y artistas favoritos y más. Todo se calcula en tu móvil.", "Play some music and you'll see how much you listen, your favourite songs and artists and more. Everything is calculated on your phone."),
             color = C.muted, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 6.dp),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )

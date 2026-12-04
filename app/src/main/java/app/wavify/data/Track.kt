@@ -1,5 +1,6 @@
 package app.wavify.data
 
+import app.wavify.tr
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -44,8 +45,8 @@ data class Track(
 
         fun fromJson(o: JSONObject): Track = Track(
             id = o.getString("id"),
-            title = o.optString("title", "Sin título"),
-            artist = o.optString("artist", "Artista desconocido"),
+            title = o.optString("title", tr("Sin título", "Untitled")),
+            artist = o.optString("artist", tr("Artista desconocido", "Unknown artist")),
             durationMs = o.optLong("durationMs"),
             file = o.getString("file"),
             cover = o.optString("cover").takeIf { it.isNotBlank() && it != "null" },

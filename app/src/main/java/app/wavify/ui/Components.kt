@@ -325,5 +325,5 @@ fun formatTime(ms: Long): String {
 
 fun formatTotal(ms: Long): String {
     val m = ms / 60000
-    return if (m >= 60) "${m / 60} h ${m % 60} min" else "$m min"
+    return if (m >= 60) "${m / 60} h ${m % 60} min" else "$m min" // igual en los dos idiomas
 }

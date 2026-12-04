@@ -1,5 +1,6 @@
 package app.wavify.ui
 
+import app.wavify.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -60,7 +61,7 @@ fun HomeScreen(app: WavifyApp, onGoTo: (Tab) -> Unit, onOpen: (Overlay) -> Unit)
                 Wordmark()
                 Spacer(Modifier.weight(1f))
                 Icon(
-                    Icons.Rounded.Settings, "Ajustes", tint = C.muted,
+                    Icons.Rounded.Settings, tr("Ajustes", "Settings"), tint = C.muted,
                     modifier = Modifier.clip(CircleShape).pressable(pressedScale = 0.85f) { onOpen(Overlay.Settings) }.padding(10.dp).size(24.dp),
                 )
             }
@@ -85,7 +86,7 @@ fun HomeScreen(app: WavifyApp, onGoTo: (Tab) -> Unit, onOpen: (Overlay) -> Unit)
             return@LazyColumn
         }
 
-        item { SectionTitle(if (tracks.any { it.lastPlayedAt > 0 }) "Seguir escuchando" else "Para empezar") }
+        item { SectionTitle(if (tracks.any { it.lastPlayedAt > 0 }) tr("Seguir escuchando", "Keep listening") else tr("Para empezar", "To get started")) }
         // Cuadrícula de 2 columnas hecha a mano (dentro de una LazyColumn)
         items(recentlyPlayed.chunked(2)) { row ->
             Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -95,7 +96,7 @@ fun HomeScreen(app: WavifyApp, onGoTo: (Tab) -> Unit, onOpen: (Overlay) -> Unit)
         }
 
         if (playlists.isNotEmpty()) {
-            item { SectionTitle("Tus listas") }
+            item { SectionTitle(tr("Tus listas", "Your playlists")) }
             item {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(playlists, key = { it.id }) { p ->
@@ -109,7 +110,7 @@ fun HomeScreen(app: WavifyApp, onGoTo: (Tab) -> Unit, onOpen: (Overlay) -> Unit)
             }
         }
 
-        item { SectionTitle("Añadidas hace poco") }
+        item { SectionTitle(tr("Añadidas hace poco", "Recently added")) }
         items(newest, key = { it.id }) { t ->
             TrackRow(t, isCurrent = t.id == state.currentId, onClick = { app.player.play(newest, t) }, modifier = Modifier.animateItem())
         }
@@ -141,10 +142,10 @@ private fun ClipboardBanner(onDownload: () -> Unit, onDismiss: () -> Unit) {
     ) {
         Icon(Icons.Rounded.Link, null, tint = C.accentText, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(10.dp))
-        Text("Enlace copiado", color = C.accentText, fontSize = 14.sp, modifier = Modifier.weight(1f))
-        Text("Descargar", color = C.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        Text(tr("Enlace copiado", "Link copied"), color = C.accentText, fontSize = 14.sp, modifier = Modifier.weight(1f))
+        Text(tr("Descargar", "Download"), color = C.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         Icon(
-            Icons.Rounded.Close, "Descartar", tint = C.faint,
+            Icons.Rounded.Close, tr("Descartar", "Dismiss"), tint = C.faint,
             modifier = Modifier.padding(start = 4.dp).clip(RoundedCornerShape(50)).clickable(onClick = onDismiss).padding(10.dp).size(16.dp),
         )
     }
@@ -153,13 +154,13 @@ private fun ClipboardBanner(onDownload: () -> Unit, onDismiss: () -> Unit) {
 @Composable
 private fun EmptyHome(onGoTo: (Tab) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = 60.dp), horizontalAlignment = Alignment.Start) {
-        Text("Tu música empieza aquí", color = C.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        Text(tr("Tu música empieza aquí", "Your music starts here"), color = C.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
         Text(
-            "Comparte una canción desde YouTube o SoundCloud con esta app, o pega el enlace en Descargar. Se guarda en tu móvil y suena sin conexión.",
+            tr("Comparte una canción desde YouTube o SoundCloud con esta app, o pega el enlace en Descargar. Se guarda en tu móvil y suena sin conexión.", "Share a song from YouTube or SoundCloud with this app, or paste the link in Download. It's saved on your phone and plays offline."),
             color = C.muted, fontSize = 15.sp, lineHeight = 22.sp, modifier = Modifier.padding(top = 8.dp),
         )
         Text(
-            "Descargar una canción",
+            tr("Descargar una canción", "Download a song"),
             color = androidx.compose.ui.graphics.Color.White,
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
@@ -174,7 +175,7 @@ private fun EmptyHome(onGoTo: (Tab) -> Unit) {
 }
 
 private fun greeting(): String = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
-    in 6..13 -> "Buenos días"
-    in 14..20 -> "Buenas tardes"
-    else -> "Buenas noches"
+    in 6..13 -> tr("Buenos días", "Good morning")
+    in 14..20 -> tr("Buenas tardes", "Good afternoon")
+    else -> tr("Buenas noches", "Good evening")
 }

@@ -1,5 +1,6 @@
 package app.wavify.playback
 
+import app.wavify.tr
 import android.content.ComponentName
 import android.content.Context
 import android.net.Uri
@@ -142,8 +143,8 @@ class PlayerConnection(private val context: Context, private val library: Librar
             Listen(
                 sid = sid,
                 trackId = id,
-                title = t?.title ?: meta?.title?.toString() ?: "Sin título",
-                artist = t?.artist ?: meta?.artist?.toString() ?: "Artista desconocido",
+                title = t?.title ?: meta?.title?.toString() ?: tr("Sin título", "Untitled"),
+                artist = t?.artist ?: meta?.artist?.toString() ?: tr("Artista desconocido", "Unknown artist"),
                 cover = t?.cover,
                 at = sessionStart,
                 ms = ms,
@@ -165,7 +166,7 @@ class PlayerConnection(private val context: Context, private val library: Librar
             repeat = p.repeatMode,
             nextTitle = next,
             buffering = p.playbackState == Player.STATE_BUFFERING,
-            error = p.playerError?.let { "No se pudo reproducir: " + (it.cause?.message?.lineSequence()?.lastOrNull { l -> l.isNotBlank() }?.removePrefix("ERROR: ")?.take(120) ?: "error de conexión") },
+            error = p.playerError?.let { tr("No se pudo reproducir: ", "Couldn't play: ") + (it.cause?.message?.lineSequence()?.lastOrNull { l -> l.isNotBlank() }?.removePrefix("ERROR: ")?.take(120) ?: tr("error de conexión", "connection error")) },
             hasNext = p.hasNextMediaItem(),
             hasPrevious = p.hasPreviousMediaItem(),
             direction = direction,
@@ -245,6 +246,9 @@ class PlayerConnection(private val context: Context, private val library: Librar
     }
 
     fun toggle() = withController { if (it.isPlaying) it.pause() else it.play() }
+
+    /** Para y vacía la cola (al mover la música de carpeta, las rutas de la cola dejan de valer) */
+    fun stopAndClear() = withController { it.stop(); it.clearMediaItems() }
 
     fun next() = withController { nextDirection = 1; it.seekToNext() }
 

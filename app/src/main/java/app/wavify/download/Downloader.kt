@@ -1,5 +1,6 @@
 package app.wavify.download
 
+import app.wavify.tr
 import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
@@ -77,10 +78,10 @@ class Downloader(
 
     /** Añade un enlace. Devuelve un aviso para mostrar si no se añade (no es un enlace, ya está…). */
     fun add(raw: String): String? {
-        val url = Links.extract(raw) ?: return "Eso no parece un enlace"
+        val url = Links.extract(raw) ?: return tr("Eso no parece un enlace", "That doesn't look like a link")
         val canonical = Links.canonical(url)
-        if (_jobs.value.any { !it.finished && Links.canonical(it.url) == canonical }) return "Ya se está descargando"
-        library.findDuplicate(canonical, null, null, null)?.let { return "«${it.title}» ya está en tu biblioteca" }
+        if (_jobs.value.any { !it.finished && Links.canonical(it.url) == canonical }) return tr("Ya se está descargando", "Already downloading")
+        library.findDuplicate(canonical, null, null, null)?.let { return tr("«${it.title}» ya está en tu biblioteca", "“${it.title}” is already in your library") }
 
         val job = DownloadJob(id = UUID.randomUUID().toString(), url = url)
         _jobs.update { listOf(job) + it }
@@ -98,7 +99,7 @@ class Downloader(
 
     fun cancel(id: String) {
         YoutubeDL.getInstance().destroyProcessById(id)
-        set(id) { it.copy(state = JobState.Failed, message = "Cancelada") }
+        set(id) { it.copy(state = JobState.Failed, message = tr("Cancelada", "Cancelled")) }
     }
 
     /**
@@ -107,9 +108,9 @@ class Downloader(
      */
     suspend fun readPlaylist(url: String): RemotePlaylist = withContext(Dispatchers.IO) {
         val o = flat(url)
-        val entries = o.optJSONArray("entries") ?: throw IllegalStateException("Ese enlace no es una lista")
+        val entries = o.optJSONArray("entries") ?: throw NotAPlaylist()
         RemotePlaylist(
-            title = Meta.clean(o.optString("title").ifBlank { "Lista importada" }),
+            title = Meta.clean(o.optString("title").ifBlank { tr("Lista importada", "Imported playlist") }),
             url = url,
             entries = parseEntries(entries),
         )
@@ -155,7 +156,7 @@ class Downloader(
             ?: e.optString("webpage_url").takeIf { it.startsWith("http") }
             ?: e.optString("id").takeIf { it.isNotBlank() && e.optString("ie_key") == "Youtube" }?.let { "https://www.youtube.com/watch?v=$it" }
             ?: return@mapNotNull null
-        val rawTitle = e.optString("title").ifBlank { "Sin título" }
+        val rawTitle = e.optString("title").ifBlank { tr("Sin título", "Untitled") }
         val unavailable = rawTitle.matches(Regex("""\[(private|deleted|unavailable).*\]""", RegexOption.IGNORE_CASE))
         val thumbs = e.optJSONArray("thumbnails")
         RemoteEntry(
@@ -235,7 +236,7 @@ class Downloader(
 
     // ------------------------------------------------------------------ proceso
 
-    private fun cancelled(id: String) = job(id).let { it.state == JobState.Failed && it.message == "Cancelada" }
+    private fun cancelled(id: String) = job(id).let { it.state == JobState.Failed && it.message == tr("Cancelada", "Cancelled") }
 
     private fun onWifi(): Boolean = context.getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered == false
 
@@ -243,7 +244,7 @@ class Downloader(
         if (cancelled(id)) return
         // Ajuste «Solo con Wi-Fi»: la descarga espera en cola hasta tener una red sin límite de datos
         if (settings.wifiOnly.value && !onWifi()) {
-            set(id) { it.copy(message = "Esperando Wi-Fi…") }
+            set(id) { it.copy(message = tr("Esperando Wi-Fi…", "Waiting for Wi-Fi…")) }
             while (settings.wifiOnly.value && !onWifi()) {
                 delay(4000)
                 if (cancelled(id)) return
@@ -261,17 +262,17 @@ class Downloader(
             } catch (e: Exception) {
                 val msg = e.message.orEmpty()
                 Log.w(TAG, "Intento $attempt falló: $msg")
-                if (job(id).message == "Cancelada") return
+                if (job(id).message == tr("Cancelada", "Cancelled")) return
                 // Con DRM (o de Spotify): se busca la misma canción en YouTube y se descarga esa
                 if ((e is DrmException || "drm" in msg.lowercase()) && job(id).altFrom == null) {
                     val j = job(id)
                     val drm = e as? DrmException
                     val title = drm?.title ?: j.title
                     val artist = drm?.artist ?: j.artist
-                    set(id) { it.copy(state = JobState.Reading, message = "Tiene DRM: buscando la canción en YouTube…") }
+                    set(id) { it.copy(state = JobState.Reading, message = tr("Tiene DRM: buscando la canción en YouTube…", "Protected (DRM): looking for the song on YouTube…")) }
                     val alt = if (title.isNullOrBlank()) null else runCatching { findAlternative(title, artist, drm?.durationMs ?: 0) }.getOrNull()
                     if (alt == null) {
-                        set(id) { it.copy(state = JobState.Failed, message = "Tiene DRM y no encontré la misma canción en YouTube.") }
+                        set(id) { it.copy(state = JobState.Failed, message = tr("Tiene DRM y no encontré la misma canción en YouTube.", "Protected (DRM) and the same song wasn't found on YouTube.")) }
                         return
                     }
                     Log.i(TAG, "DRM en ${j.url} → alternativa ${alt.url} («${alt.title}»)")
@@ -280,12 +281,12 @@ class Downloader(
                 }
                 if (needsUpdate(msg) && !updatedYtDlp && attempt < MAX_ATTEMPTS) {
                     updatedYtDlp = true
-                    set(id) { it.copy(state = JobState.Reading, message = "Actualizando yt-dlp y reintentando…") }
+                    set(id) { it.copy(state = JobState.Reading, message = tr("Actualizando yt-dlp y reintentando…", "Updating yt-dlp and retrying…")) }
                     runCatching { YoutubeDL.getInstance().updateYoutubeDL(context, YoutubeDL.UpdateChannel._STABLE) }
                     continue
                 }
                 if (isTransient(msg) && attempt < MAX_ATTEMPTS) {
-                    set(id) { it.copy(message = "Fallo de conexión. Reintentando (${attempt + 1}/$MAX_ATTEMPTS)…") }
+                    set(id) { it.copy(message = tr("Fallo de conexión. Reintentando (${attempt + 1}/$MAX_ATTEMPTS)…", "Connection problem. Retrying (${attempt + 1}/$MAX_ATTEMPTS)…")) }
                     delay(2500L * attempt)
                     continue
                 }
@@ -304,7 +305,7 @@ class Downloader(
         if (!alt && Links.isSpotifyTrack(url)) throw spotifyMeta(id, url)
 
         // 1) Metadatos (aunque no haya formatos descargables: así sabemos título y artista si hay DRM)
-        set(id) { it.copy(state = JobState.Reading, message = if (alt) "Versión de YouTube (el original tiene DRM)" else null) }
+        set(id) { it.copy(state = JobState.Reading, message = if (alt) tr("Versión de YouTube (el original tiene DRM)", "YouTube version (the original is DRM-protected)") else null) }
         val info = JSONObject(
             YoutubeDL.getInstance().execute(
                 YoutubeDLRequest(url).apply {
@@ -323,7 +324,7 @@ class Downloader(
 
         // 2) ¿Ya la tengo? (misma canción desde otro enlace)
         library.findDuplicate(canonical, meta.title, meta.artist, meta.durationMs)?.let { dup ->
-            set(id) { it.copy(state = JobState.Duplicate, progress = 1f, trackId = dup.id, message = "Ya estaba en tu biblioteca") }
+            set(id) { it.copy(state = JobState.Duplicate, progress = 1f, trackId = dup.id, message = tr("Ya estaba en tu biblioteca", "Already in your library")) }
             return
         }
 
@@ -338,6 +339,8 @@ class Downloader(
                     addOption("-x")
                     addOption("--audio-format", "m4a")
                     addOption("--audio-quality", "0")
+                    // Título y artista dentro del archivo: se ven bien desde otros reproductores (carpeta Música/wavify)
+                    addOption("--embed-metadata")
                     addOption("--no-playlist")
                     addOption("--no-mtime")
                     addOption("--no-warnings")
@@ -354,7 +357,7 @@ class Downloader(
             filePath = response.out.lineSequence().firstOrNull { it.startsWith("QFILE ") }?.removePrefix("QFILE ")?.trim()
                 ?: library.musicDir.listFiles { f -> f.name.startsWith("$trackId.") && f.extension == "m4a" }?.firstOrNull()?.absolutePath
             val file = filePath?.let(::File)?.takeIf { it.exists() && it.length() > 0 }
-                ?: throw IllegalStateException("yt-dlp terminó pero no encuentro el archivo")
+                ?: throw IllegalStateException(tr("yt-dlp terminó pero no encuentro el archivo", "yt-dlp finished but the file is missing"))
 
             // 4) Portada y forma de onda
             set(id) { it.copy(state = JobState.Processing, progress = 1f) }
@@ -373,7 +376,7 @@ class Downloader(
                     waveform = waveform,
                 ),
             )
-            set(id) { it.copy(state = JobState.Done, trackId = trackId, message = if (alt) "Lista · versión de YouTube (el original tenía DRM)" else null) }
+            set(id) { it.copy(state = JobState.Done, trackId = trackId, message = if (alt) tr("Lista · versión de YouTube (el original tenía DRM)", "Ready · YouTube version (the original was DRM-protected)") else null) }
         } catch (e: Exception) {
             // Restos a medias: .part, .webm antes de convertir, el m4a incompleto…
             library.musicDir.listFiles { f -> f.name.startsWith("$trackId.") }?.forEach { it.delete() }
@@ -394,7 +397,7 @@ class Downloader(
      * (título y artista parecidos, duración similar, sin versiones en directo, covers, remixes…).
      */
     private suspend fun findAlternative(title: String, artist: String?, durationMs: Long): RemoteEntry? {
-        val query = listOfNotNull(artist?.takeIf { it.isNotBlank() && it != "Artista desconocido" }, title).joinToString(" - ")
+        val query = listOfNotNull(artist?.takeIf { it.isNotBlank() && it != tr("Artista desconocido", "Unknown artist") && it != "Unknown artist" }, title).joinToString(" - ")
         val results = search(query, playlists = false).take(8)
         val t = songKey(title)
         val a = artist?.let(::songKey).orEmpty()
@@ -426,10 +429,10 @@ class Downloader(
                 readTimeout = 10_000
                 inputStream.bufferedReader().use { it.readText() }
             }
-        }.getOrElse { throw IllegalStateException("No se pudo leer la página de Spotify") }
+        }.getOrElse { throw IllegalStateException(tr("No se pudo leer la página de Spotify", "Couldn't read the Spotify page")) }
         fun meta(prop: String) = Regex("""<meta[^>]+(?:property|name)="$prop"[^>]+content="([^"]*)"""").find(html)?.groupValues?.get(1)
             ?.replace("&amp;", "&")?.replace("&#x27;", "'")?.replace("&quot;", "\"")
-        val title = meta("og:title") ?: throw IllegalStateException("No encuentro la canción en Spotify")
+        val title = meta("og:title") ?: throw IllegalStateException(tr("No encuentro la canción en Spotify", "Couldn't find the song on Spotify"))
         // og:description: «Artista · Álbum · Canción · 2024»
         val artist = meta("og:description")?.split(" · ")?.firstOrNull()?.trim()
         val seconds = meta("music:duration")?.toLongOrNull() ?: 0
@@ -460,15 +463,15 @@ class Downloader(
         fun explain(m: String): String {
             val l = m.lowercase()
             return when {
-                "drm" in l -> "Tiene DRM: no se puede descargar."
-                "private video" in l -> "Es un vídeo privado."
-                "confirm your age" in l || "age-restricted" in l -> "Tiene restricción de edad."
-                "not a bot" in l || "sign in to confirm" in l -> "YouTube pide verificación anti-bots. Prueba más tarde."
-                "unavailable" in l || "not available" in l || "removed" in l -> "No está disponible (borrado o bloqueado en tu país)."
-                "unsupported url" in l -> "Ese enlace no es de una página compatible."
-                isTransient(l) -> "Problema de conexión. Reintenta."
-                needsUpdate(l) -> "YouTube ha cambiado algo. Reintenta en un rato."
-                else -> m.lineSequence().lastOrNull { it.isNotBlank() }?.removePrefix("ERROR: ")?.take(160) ?: "Error desconocido"
+                "drm" in l -> tr("Tiene DRM: no se puede descargar.", "Protected (DRM): it can't be downloaded.")
+                "private video" in l -> tr("Es un vídeo privado.", "It's a private video.")
+                "confirm your age" in l || "age-restricted" in l -> tr("Tiene restricción de edad.", "It's age-restricted.")
+                "not a bot" in l || "sign in to confirm" in l -> tr("YouTube pide verificación anti-bots. Prueba más tarde.", "YouTube is asking for a bot check. Try again later.")
+                "unavailable" in l || "not available" in l || "removed" in l -> tr("No está disponible (borrado o bloqueado en tu país).", "Not available (removed or blocked in your country).")
+                "unsupported url" in l -> tr("Ese enlace no es de una página compatible.", "That link is not from a supported site.")
+                isTransient(l) -> tr("Problema de conexión. Reintenta.", "Connection problem. Try again.")
+                needsUpdate(l) -> tr("YouTube ha cambiado algo. Reintenta en un rato.", "YouTube changed something. Try again in a while.")
+                else -> m.lineSequence().lastOrNull { it.isNotBlank() }?.removePrefix("ERROR: ")?.take(160) ?: tr("Error desconocido", "Unknown error")
             }
         }
     }
@@ -485,7 +488,7 @@ private data class Meta(val title: String, val artist: String, val durationMs: L
         fun clean(s: String) = s.split(Regex("""\s+[|｜]\s+""")).first().replace(NOISE, "").replace(Regex("\\s{2,}"), " ").trim()
 
         fun from(o: JSONObject): Meta {
-            val raw = o.optString("title").ifBlank { "Sin título" }
+            val raw = o.optString("title").ifBlank { tr("Sin título", "Untitled") }
             var title = o.optString("track").takeIf { it.isNotBlank() }
             var artist = o.optJSONArray("artists")?.optString(0)?.takeIf { it.isNotBlank() }
                 ?: o.optString("artist").takeIf { it.isNotBlank() }
@@ -502,7 +505,7 @@ private data class Meta(val title: String, val artist: String, val durationMs: L
                 .trim()
             return Meta(
                 title = clean(title ?: raw),
-                artist = (artist ?: channel.ifBlank { "Artista desconocido" }).split(",").first().trim(),
+                artist = (artist ?: channel.ifBlank { tr("Artista desconocido", "Unknown artist") }).split(",").first().trim(),
                 durationMs = (o.optDouble("duration", 0.0) * 1000).toLong(),
                 thumbnail = o.optString("thumbnail").takeIf { it.startsWith("http") },
             )
@@ -534,3 +537,6 @@ sealed interface PlaylistTarget {
 
 /** La canción tiene DRM (o es de Spotify): con estos datos se busca la misma en YouTube */
 class DrmException(val title: String, val artist: String?, val durationMs: Long) : Exception("DRM")
+
+/** El enlace parecía una lista pero es una sola canción */
+class NotAPlaylist : Exception(tr("Ese enlace no es una lista", "That link is not a playlist"))

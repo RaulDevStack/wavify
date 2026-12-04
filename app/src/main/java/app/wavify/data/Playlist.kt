@@ -1,5 +1,6 @@
 package app.wavify.data
 
+import app.wavify.tr
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -23,7 +24,7 @@ data class Playlist(
     companion object {
         fun fromJson(o: JSONObject) = Playlist(
             id = o.getString("id"),
-            name = o.optString("name", "Lista"),
+            name = o.optString("name", tr("Lista", "Playlist")),
             trackIds = o.optJSONArray("trackIds")?.let { a -> List(a.length()) { a.getString(it) } } ?: emptyList(),
             createdAt = o.optLong("createdAt"),
             sourceUrl = o.optString("sourceUrl").takeIf { it.isNotBlank() && it != "null" },
